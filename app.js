@@ -408,6 +408,7 @@
     wizard.hidden = true;
     finishScreen.hidden = true;
     bottomBar.classList.remove("show");
+    bottomBar.classList.remove("is-finish");
     window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
   }
 
@@ -418,6 +419,7 @@
     finishScreen.hidden = true;
     renderStep();
     bottomBar.classList.add("show");
+    bottomBar.classList.remove("is-finish");
     window.scrollTo({ top: 0, behavior: "smooth" });
     save(true);
   }
@@ -428,6 +430,7 @@
     wizard.hidden = true;
     finishScreen.hidden = false;
     bottomBar.classList.add("show");
+    bottomBar.classList.add("is-finish");
     $("#bbStep").textContent = "المراجعة";
     $("#bbFill").style.width = "100%";
     $("#prevBtn").innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 6l6 6-6 6"/></svg> السابق';
