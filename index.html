@@ -103,12 +103,6 @@
       <p class="step-sub" id="stepSub"></p>
     </div>
 
-    <div class="step-warn" id="stepWarn" hidden>
-      <strong>لسه في حاجات ناقصة في الخطوة دي</strong>
-      <ul id="stepWarnList"></ul>
-      <p>مش لازم تكملها كلها، بس خلي بالك إن السيرة هتطلع أنقص من غيرها.</p>
-    </div>
-
     <form id="formRoot" autocomplete="off" novalidate></form>
   </section>
 
@@ -175,6 +169,13 @@
 </main>
 
 <div class="bottombar" id="bottomBar">
+  <div class="bb-warn" id="warnBox" hidden>
+    <div class="bb-warn-row">
+      <span class="bb-warn-label">الجزء الحالي مكتمل <b id="warnPct">٠٪</b></span>
+      <div class="bb-warn-track"><span id="warnFill"></span></div>
+    </div>
+    <p class="bb-warn-list" id="warnList"></p>
+  </div>
   <div class="bb-in">
     <button class="btn btn-ghost btn-sm bb-prev" type="button" id="prevBtn">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 6l6 6-6 6"/></svg>

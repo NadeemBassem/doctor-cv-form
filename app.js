@@ -128,6 +128,7 @@
       lastSaved = new Date();
       try {
         localStorage.setItem(STORE_KEY, JSON.stringify({ savedAt: lastSaved.toISOString(), step: stepIndex, data: state }));
+        refreshWarnBar();
         $("#saveState").textContent = "اتحفظ " + timeShort(lastSaved);
       } catch (e) {
         $("#saveState").textContent = "مساحة الجهاز مليانة";
@@ -388,7 +389,7 @@
       : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 6l6 6-6 6"/></svg> السابق';
     setNextLabel("التالي");
 
-    $("#stepWarn").hidden = true;
+    hideWarnBar();
     if (warnedStep === stepIndex) markMissing();
     updateTopProgress();
   }
@@ -455,19 +456,40 @@
       const el = $(sel, formRoot);
       if (el) el.classList.add("missing");
     });
-    if (missing.length) {
-      const first = $(".field.missing", formRoot);
-      if (first) first.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
     return missing;
   }
 
-  function warnStep(missing) {
-    const list = $("#stepWarnList");
-    list.innerHTML = missing.slice(0, 6).map((m) => `<li>${esc(m.label)}</li>`).join("")
-      + (missing.length > 6 ? `<li>و${arNum(missing.length - 6)} حاجة تانية</li>` : "");
-    $("#stepWarn").hidden = false;
-    $("#stepWarn").scrollIntoView({ behavior: "smooth", block: "center" });
+  function hideWarnBar() {
+    $("#warnBox").hidden = true;
+    document.body.classList.remove("has-warn");
+  }
+
+  function showWarnBar(missing) {
+    const all = stepChecks(STEPS[stepIndex]);
+    const done = all.filter((c) => c.ok).length;
+    const pct = all.length ? Math.round((done / all.length) * 100) : 100;
+    $("#warnPct").textContent = arNum(pct) + "٪";
+    $("#warnFill").style.width = pct + "%";
+    const labels = missing.map((m) => m.label);
+    const shown = labels.slice(0, 4).join("، ");
+    const more = labels.length > 4 ? " و" + arNum(labels.length - 4) + " حاجة تانية" : "";
+    $("#warnList").textContent = "ناقص: " + shown + more;
+    $("#warnBox").hidden = false;
+    document.body.classList.add("has-warn");
+  }
+
+  // يتنادى مع أي تعديل: يحدّث البار لو ظاهر، ويشيله أول ما الجزء يكتمل
+  function refreshWarnBar() {
+    if (warnedStep !== stepIndex) return;
+    const missing = stepChecks(STEPS[stepIndex]).filter((c) => !c.ok);
+    if (!missing.length) {
+      warnedStep = -1;
+      hideWarnBar();
+      setNextLabel("التالي");
+      $$(".field.missing", formRoot).forEach((el) => el.classList.remove("missing"));
+      return;
+    }
+    showWarnBar(missing);
   }
 
   function goNext() {
@@ -477,9 +499,8 @@
     if (missing.length && warnedStep !== stepIndex) {
       warnedStep = stepIndex;
       markMissing();
-      warnStep(missing);
-      setNextLabel("كمّل على أي حال");
-      toast("لسه في " + arNum(missing.length) + " حاجة ناقصة");
+      showWarnBar(missing);
+      setNextLabel("تمام، كمّل");
       return;
     }
     warnedStep = -1;
@@ -529,6 +550,7 @@
     setValue(t.sec, t.fid, t.idx, t.rep, el.value);
     save();
     updateTopProgress();
+    refreshWarnBar();
     const fieldEl = el.closest(".field");
     if (fieldEl && el.value.trim() !== "") fieldEl.classList.remove("missing");
     if (t.rep) {
@@ -718,7 +740,7 @@
       const box = $(`#sec-${secId} [data-taginput][data-fid="${focusFid}"]`);
       if (box) box.focus();
     }
-    if (warnedStep === stepIndex) markMissing();
+    if (warnedStep === stepIndex) { markMissing(); refreshWarnBar(); }
     updateTopProgress();
   }
 
