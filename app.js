@@ -1,5 +1,5 @@
 /* =========================================================
-   استمارة السيرة الذاتية — المنطق
+   استمارة السيرة الذاتية — المنطق (نسخة الخطوات)
    ========================================================= */
 (function () {
   "use strict";
@@ -8,19 +8,40 @@
   const THEME_KEY = "cv-intake-theme";
   const S = window.SCHEMA;
 
+  const STEPS = [
+    { id: "goal", title: "هدف السيرة الذاتية", sub: "خطوة واحدة بتحدد شكل الشغل كله.", sections: ["goal"] },
+    { id: "personal", title: "بياناتك", sub: "الاسم ووسايل التواصل — زي ما هتظهر في أول السيرة.", sections: ["personal"] },
+    { id: "status", title: "وضعك المهني", sub: "عشان أعرف أبدأ سيرتك من فين.", sections: ["status"] },
+    { id: "education", title: "التعليم والامتياز", sub: "الدرجة وسنة التخرج، وسنة الامتياز لو عدّيتها.", sections: ["education", "internship"] },
+    { id: "experience", title: "الخبرة العملية", sub: "الوظايف والتدريبات، من الأحدث للأقدم.", sections: ["experience"] },
+    { id: "certificates", title: "الشهادات والتدريبات", sub: "كل شهادة كارت لوحده — ورتّبهم من الأهم.", sections: ["certificates"] },
+    { id: "licensing", title: "الترخيص والامتحانات", sub: "النقابة والترخيص والامتحانات المطلوبة.", sections: ["licensing"] },
+    { id: "skills", title: "المهارات واللغات", sub: "اللي بتعمله بثقة، ومستوى كل لغة.", sections: ["skills", "languages"] },
+    { id: "research", title: "الأبحاث والأنشطة", sub: "أبحاث، تدريس، تدقيق، تطوع، وجوايز.", sections: ["research", "activities"] },
+    { id: "closing", title: "اللمسات الأخيرة", sub: "ملخص قصير عنك، مراجع، وأي ملاحظة ليّا.", sections: ["summary", "referees", "notes"] }
+  ];
+
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
 
   const formRoot = $("#formRoot");
-  const navEl = $("#sectionNav");
+  const wizard = $("#wizard");
+  const introScreen = $("#introScreen");
+  const finishScreen = $("#finish");
   const toastEl = $("#toast");
   const banner = $("#restoreBanner");
   const printArea = $("#printArea");
+  const bottomBar = $("#bottomBar");
 
   let state = {};
+  let stepIndex = -1;          // -1 = intro, 0..n-1 = steps, n = finish
+  let warnedStep = -1;         // step index whose warning is already showing
   let saveTimer = null;
   let lastSaved = null;
   const collapsed = new Set();
+
+  const AR_NUM = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+  function arNum(n) { return String(n).split("").map((d) => AR_NUM[+d] || d).join(""); }
 
   /* ---------------- theme ---------------- */
   function applyTheme(t) {
@@ -32,9 +53,7 @@
   function initTheme() {
     let t = null;
     try { t = localStorage.getItem(THEME_KEY); } catch (e) {}
-    if (!t) {
-      t = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-    }
+    if (!t) t = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
     applyTheme(t);
   }
   $("#themeBtn").addEventListener("click", () => {
@@ -42,6 +61,15 @@
   });
 
   /* ---------------- state ---------------- */
+  function blankItem(rep) {
+    const o = {};
+    rep.fields.forEach((f) => {
+      if (f.type === "chips" || f.type === "tags") o[f.id] = [];
+      else if (f.type === "toggle") o[f.id] = f.id === "cert_show";
+      else o[f.id] = "";
+    });
+    return o;
+  }
   function blankState() {
     const st = {};
     S.sections.forEach((sec) => {
@@ -51,26 +79,13 @@
           o[f.id] = [];
           const n = f.defaultItems || 0;
           for (let i = 0; i < n; i++) o[f.id].push(blankItem(f));
-        } else if (f.type === "chips" || f.type === "tags") {
-          o[f.id] = [];
-        } else if (f.type === "toggle") {
-          o[f.id] = f.id === "cert_show";
-        } else {
-          o[f.id] = "";
-        }
+        } else if (f.type === "chips" || f.type === "tags") o[f.id] = [];
+        else if (f.type === "toggle") o[f.id] = f.id === "cert_show";
+        else o[f.id] = "";
       });
       st[sec.id] = o;
     });
     return st;
-  }
-  function blankItem(rep) {
-    const o = {};
-    rep.fields.forEach((f) => {
-      if (f.type === "chips" || f.type === "tags") o[f.id] = [];
-      else if (f.type === "toggle") o[f.id] = f.id === "cert_show";
-      else o[f.id] = "";
-    });
-    return o;
   }
   function ensureShape(st) {
     const base = blankState();
@@ -82,8 +97,9 @@
           if (!Array.isArray(v)) st[sec.id][f.id] = base[sec.id][f.id];
           else v.forEach((it) => {
             f.fields.forEach((sf) => {
-              if (it[sf.id] === undefined || ((sf.type === "chips" || sf.type === "tags") && !Array.isArray(it[sf.id]))) {
-                it[sf.id] = (sf.type === "chips" || sf.type === "tags") ? [] : sf.type === "toggle" ? false : "";
+              const isArr = sf.type === "chips" || sf.type === "tags";
+              if (it[sf.id] === undefined || (isArr && !Array.isArray(it[sf.id]))) {
+                it[sf.id] = isArr ? [] : sf.type === "toggle" ? false : "";
               }
             });
           });
@@ -103,7 +119,7 @@
       const parsed = JSON.parse(raw);
       if (!parsed || !parsed.data) return null;
       lastSaved = parsed.savedAt || null;
-      return parsed.data;
+      return parsed;
     } catch (e) { return null; }
   }
   function save(immediate) {
@@ -111,7 +127,7 @@
     const doIt = () => {
       lastSaved = new Date();
       try {
-        localStorage.setItem(STORE_KEY, JSON.stringify({ savedAt: lastSaved.toISOString(), data: state }));
+        localStorage.setItem(STORE_KEY, JSON.stringify({ savedAt: lastSaved.toISOString(), step: stepIndex, data: state }));
         $("#saveState").textContent = "اتحفظ " + timeShort(lastSaved);
       } catch (e) {
         $("#saveState").textContent = "مساحة الجهاز مليانة";
@@ -120,16 +136,9 @@
     if (immediate) doIt();
     else saveTimer = setTimeout(doIt, 500);
   }
-  function timeShort(d) {
-    return d.toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" });
-  }
+  function timeShort(d) { return d.toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }); }
 
   /* ---------------- helpers ---------------- */
-  function isVisible(field, section) {
-    if (section.when && !section.when(state)) return false;
-    if (field.when && !field.when(state, null)) return false;
-    return true;
-  }
   function val(secId, fid) { return state[secId] ? state[secId][fid] : undefined; }
   function filled(v) {
     if (Array.isArray(v)) return v.length > 0;
@@ -141,6 +150,7 @@
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
   }
+  function sectionById(id) { return S.sections.find((s) => s.id === id); }
 
   /* ---------------- progress ---------------- */
   function sectionChecks(sec) {
@@ -161,36 +171,33 @@
             checks.push({
               ok: filled(it[sf.id]),
               label: (f.item || "") + " " + (i + 1) + ": " + sf.label.replace(/\s*\(.*\)$/, ""),
-              field: sf
+              field: sf, secId: sec.id, idx: i, repId: f.id
             });
           });
         });
       } else if (f.req) {
-        checks.push({ ok: filled(state[sec.id][f.id]), label: f.label, field: f });
+        checks.push({ ok: filled(state[sec.id][f.id]), label: f.label, field: f, secId: sec.id });
       }
     });
     return checks;
   }
-  function progress() {
-    let total = 0, done = 0;
-    const per = {};
-    S.sections.forEach((sec) => {
-      const ch = sectionChecks(sec);
-      const t = ch.length, d = ch.filter((c) => c.ok).length;
-      per[sec.id] = { total: t, done: d };
-      total += t; done += d;
+  function stepChecks(step) {
+    let out = [];
+    step.sections.forEach((sid) => {
+      const sec = sectionById(sid);
+      if (sec) out = out.concat(sectionChecks(sec));
     });
-    return { total, done, pct: total ? Math.round((done / total) * 100) : 0, per };
+    return out;
+  }
+  function overallProgress() {
+    let total = 0, done = 0;
+    STEPS.forEach((st) => {
+      stepChecks(st).forEach((c) => { total++; if (c.ok) done++; });
+    });
+    return { total, done, pct: total ? Math.round((done / total) * 100) : 0 };
   }
 
-  /* ---------------- rendering ---------------- */
-  function renderNav() {
-    navEl.innerHTML = S.sections
-      .filter((sec) => !sec.when || sec.when(state))
-      .map((sec, i) => `<button class="nav-chip" type="button" data-target="${sec.id}"><span class="nd"></span>${esc(sec.title)}</button>`)
-      .join("");
-  }
-
+  /* ---------------- field rendering ---------------- */
   function fieldHtml(secId, f, item, idx, repId) {
     const attrs = `data-sec="${secId}" data-fid="${f.id}"${repId ? ` data-rep="${repId}" data-idx="${idx}"` : ""}`;
     const ctl = `data-sec="${secId}" data-fid="${f.id}"${repId ? ` data-rep="${repId}" data-idx="${idx}"` : ""}`;
@@ -203,7 +210,7 @@
       case "year":
       case "date":
       case "month": {
-        const type = f.type === "text" ? "text" : f.type === "year" ? "text" : f.type;
+        const type = f.type === "text" || f.type === "year" ? "text" : f.type;
         const extra = f.type === "year" ? ' inputmode="numeric" maxlength="4" placeholder="2024"' : "";
         return `<div class="field" ${attrs}>
           <label for="${secId}-${f.id}-${idx == null ? "" : idx}">${reqMark} ${esc(f.label)}</label>
@@ -277,7 +284,7 @@
         return `<div class="field" ${attrs}>
           <span class="field-label">${esc(f.label)}</span>
           <div class="photo-row">
-            <div class="photo-prev" id="photoPrev">${value ? `<img src="${value}" alt="صورة">` : `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="9" r="3.4"/><path d="M5 19.5c1.6-3.4 4-5 7-5s5.4 1.6 7 5"/></svg>`}</div>
+            <div class="photo-prev">${value ? `<img src="${value}" alt="صورة">` : `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="9" r="3.4"/><path d="M5 19.5c1.6-3.4 4-5 7-5s5.4 1.6 7 5"/></svg>`}</div>
             <div style="display:flex;flex-direction:column;gap:8px">
               <label class="file-btn">ارفع صورة<input type="file" accept="image/*" hidden data-sec="${secId}" data-fid="${f.id}" data-photo="1"></label>
               ${value ? `<button class="btn btn-ghost btn-sm" type="button" data-sec="${secId}" data-fid="${f.id}" data-photodel="1">شيل الصورة</button>` : ""}
@@ -311,7 +318,7 @@
         .join("");
       return `<div class="rep-card" data-card="${i}">
         <div class="rep-head">
-          <span class="rep-rank">${i + 1}</span>
+          <span class="rep-rank">${arNum(i + 1)}</span>
           <span class="rep-name ${it[f.titleField] ? "" : "empty"}">${esc(title)}</span>
           <button class="icon-btn" type="button" title="طلّع فوق" data-rep-act="up" data-sec="${secId}" data-fid="${f.id}" data-idx="${i}" ${i === 0 ? "disabled" : ""}>
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
@@ -342,77 +349,147 @@
     </div>`;
   }
 
-  function renderForm() {
-    const pr = progress();
-    formRoot.innerHTML = S.sections
-      .filter((sec) => !sec.when || sec.when(state))
-      .map((sec, i) => {
-        const stat = pr.per[sec.id] || { total: 0, done: 0 };
-        const pct = stat.total ? Math.round((stat.done / stat.total) * 100) : 0;
-        const body = sec.fields
-          .filter((f) => !f.when || f.when(state, null))
-          .map((f) => (f.type === "repeater" ? repeaterHtml(sec.id, f) : fieldHtml(sec.id, f, null, null, null)))
-          .join("");
-        return `<section class="card" id="sec-${sec.id}">
-          <div class="sec-head">
-            <span class="sec-num">${i + 1}</span>
-            <div class="sec-title-wrap">
-              <h2 class="sec-title">${esc(sec.title)}</h2>
-              ${sec.sub ? `<p class="sec-sub">${esc(sec.sub)}</p>` : ""}
-            </div>
-            ${stat.total ? `<span class="sec-pct ${pct === 100 ? "full" : ""}">${pct}%</span>` : ""}
-          </div>
-          <div class="fields">${body}</div>
-        </section>`;
-      })
+  function sectionHtml(sec) {
+    if (sec.when && !sec.when(state)) return "";
+    const body = sec.fields
+      .filter((f) => !f.when || f.when(state, null))
+      .map((f) => (f.type === "repeater" ? repeaterHtml(sec.id, f) : fieldHtml(sec.id, f, null, null, null)))
       .join("");
-    updateProgressUI();
+    return `<section class="card" id="sec-${sec.id}">
+      <div class="fields">${body}</div>
+    </section>`;
   }
 
-  function updateProgressUI() {
-    const pr = progress();
-    $("#progressLine").style.width = pr.pct + "%";
-    $("#bbPct").textContent = pr.pct + "%";
-    const missing = pr.total - pr.done;
-    $("#bbSub").textContent = missing > 0 ? "ناقص " + missing : "كل الأساسي كمّل";
-    $("#bbFill").style.width = pr.pct + "%";
-    $$(".nav-chip").forEach((c) => {
-      const st = pr.per[c.dataset.target];
-      const ok = st && st.total > 0 && st.done === st.total;
-      c.classList.toggle("done", !!ok);
-    });
-    // section percentages
-    $$(".card").forEach((card) => {
-      const id = card.id.replace("sec-", "");
-      const stat = pr.per[id];
-      const badge = $(".sec-pct", card);
-      if (!stat || !badge) return;
-      const pct = stat.total ? Math.round((stat.done / stat.total) * 100) : 0;
-      badge.textContent = pct + "%";
-      badge.classList.toggle("full", pct === 100);
-    });
-    renderChecklist(pr);
+  /* ---------------- wizard ---------------- */
+  function renderStep() {
+    const step = STEPS[stepIndex];
+    if (!step) return;
+
+    $("#stepCount").textContent = "خطوة " + arNum(stepIndex + 1) + " من " + arNum(STEPS.length);
+    const left = STEPS.length - stepIndex - 1;
+    $("#stepLeft").textContent = left > 0 ? "فاضل " + arNum(left) + " خطوات" : "آخر خطوة";
+    $("#stepTitle").textContent = step.title;
+    $("#stepSub").textContent = step.sub;
+    $("#stepFill").style.width = Math.round(((stepIndex + 1) / STEPS.length) * 100) + "%";
+    $("#bbStep").textContent = "خطوة " + arNum(stepIndex + 1) + " من " + arNum(STEPS.length);
+    $("#bbFill").style.width = Math.round(((stepIndex + 1) / STEPS.length) * 100) + "%";
+
+    formRoot.innerHTML = step.sections.map((sid) => {
+      const sec = sectionById(sid);
+      return sec ? sectionHtml(sec) : "";
+    }).join("");
+
+    formRoot.classList.remove("step-enter");
+    void formRoot.offsetWidth;
+    formRoot.classList.add("step-enter");
+
+    $("#prevBtn").innerHTML = stepIndex === 0
+      ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 6l6 6-6 6"/></svg> البداية'
+      : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 6l6 6-6 6"/></svg> السابق';
+    setNextLabel("التالي");
+
+    $("#stepWarn").hidden = true;
+    if (warnedStep === stepIndex) markMissing();
+    updateTopProgress();
   }
 
-  function renderChecklist(pr) {
-    const el = $("#checklist");
-    if (!el) return;
-    const items = [];
-    S.sections.forEach((sec) => {
-      if (sec.when && !sec.when(state)) return;
-      const ch = sectionChecks(sec);
-      if (!ch.length) return;
-      const missing = ch.filter((c) => !c.ok);
-      items.push(`<div class="check-item ${missing.length ? "" : "ok"}">
-        <span class="ci-dot">${missing.length ? "" : "✓"}</span>
-        <span>${esc(sec.title)}</span>
-        <span class="ci-note">${missing.length ? "ناقص: " + esc(missing.slice(0, 2).map((m) => m.label).join("، ")) + (missing.length > 2 ? " +" + (missing.length - 2) : "") : "كمّل"}</span>
-      </div>`);
-    });
-    el.innerHTML = items.join("");
+  function setNextLabel(txt) {
+    $("#nextBtn").innerHTML = esc(txt) + ' <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 6l-6 6 6 6"/></svg>';
   }
 
-  /* ---------------- value set/get ---------------- */
+  function updateTopProgress() {
+    const p = overallProgress();
+    $("#progressLine").style.width = p.pct + "%";
+  }
+
+  function showIntro() {
+    stepIndex = -1;
+    introScreen.hidden = false;
+    wizard.hidden = true;
+    finishScreen.hidden = true;
+    bottomBar.classList.remove("show");
+    window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+  }
+
+  function showStep(i) {
+    stepIndex = Math.max(0, Math.min(STEPS.length - 1, i));
+    introScreen.hidden = true;
+    wizard.hidden = false;
+    finishScreen.hidden = true;
+    renderStep();
+    bottomBar.classList.add("show");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    save(true);
+  }
+
+  function showFinish() {
+    stepIndex = STEPS.length;
+    introScreen.hidden = true;
+    wizard.hidden = true;
+    finishScreen.hidden = false;
+    bottomBar.classList.add("show");
+    $("#bbStep").textContent = "المراجعة";
+    $("#bbFill").style.width = "100%";
+    $("#prevBtn").innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 6l6 6-6 6"/></svg> السابق';
+    setNextLabel("ابعت بياناتي");
+    renderRecap();
+    renderChecklist();
+    $("#sendBox").hidden = false;
+    $("#sentPanel").hidden = true;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    save(true);
+  }
+
+  /* ---------------- validation ---------------- */
+  function markMissing() {
+    const step = STEPS[stepIndex];
+    const missing = stepChecks(step).filter((c) => !c.ok);
+    $$(".field.missing", formRoot).forEach((el) => el.classList.remove("missing"));
+    missing.forEach((c) => {
+      let sel;
+      if (c.repId) sel = `.rep-card[data-card="${c.idx}"] .field[data-fid="${c.field.id}"]`;
+      else sel = `.field[data-fid="${c.field.id}"]`;
+      const el = $(sel, formRoot);
+      if (el) el.classList.add("missing");
+    });
+    if (missing.length) {
+      const first = $(".field.missing", formRoot);
+      if (first) first.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    return missing;
+  }
+
+  function warnStep(missing) {
+    const list = $("#stepWarnList");
+    list.innerHTML = missing.slice(0, 6).map((m) => `<li>${esc(m.label)}</li>`).join("")
+      + (missing.length > 6 ? `<li>و${arNum(missing.length - 6)} حاجة تانية</li>` : "");
+    $("#stepWarn").hidden = false;
+    $("#stepWarn").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function goNext() {
+    if (stepIndex === STEPS.length - 1) { showFinish(); return; }
+    if (stepIndex < 0) { showStep(0); return; }
+    const missing = stepChecks(STEPS[stepIndex]).filter((c) => !c.ok);
+    if (missing.length && warnedStep !== stepIndex) {
+      warnedStep = stepIndex;
+      markMissing();
+      warnStep(missing);
+      setNextLabel("كمّل على أي حال");
+      toast("لسه في " + arNum(missing.length) + " حاجة ناقصة");
+      return;
+    }
+    warnedStep = -1;
+    showStep(stepIndex + 1);
+  }
+
+  function goPrev() {
+    if (stepIndex === STEPS.length) { showStep(STEPS.length - 1); return; }
+    if (stepIndex <= 0) { showIntro(); return; }
+    showStep(stepIndex - 1);
+  }
+
+  /* ---------------- events: fields ---------------- */
   function setValue(sec, fid, idx, rep, v) {
     if (rep) {
       const items = state[sec][rep];
@@ -431,7 +508,8 @@
     };
   }
 
-  /* ---------------- events ---------------- */
+  formRoot.addEventListener("submit", (e) => e.preventDefault());
+
   formRoot.addEventListener("input", (e) => {
     const el = e.target;
     if (!el.dataset || !el.dataset.sec) return;
@@ -447,7 +525,9 @@
     }
     setValue(t.sec, t.fid, t.idx, t.rep, el.value);
     save();
-    updateProgressUI();
+    updateTopProgress();
+    const fieldEl = el.closest(".field");
+    if (fieldEl && el.value.trim() !== "") fieldEl.classList.remove("missing");
     if (t.rep) {
       const repField = findRepField(t.sec, t.rep);
       if (repField && repField.titleField === t.fid) {
@@ -470,7 +550,7 @@
     if (el.dataset.radio) {
       setValue(t.sec, t.fid, t.idx, t.rep, el.value);
       save();
-      refresh(t.sec);
+      rerenderSection(t.sec);
       return;
     }
     if (el.type === "checkbox" && el.dataset.toggle) {
@@ -482,17 +562,14 @@
     if (el.tagName === "SELECT") {
       setValue(t.sec, t.fid, t.idx, t.rep, el.value);
       save();
-      refresh(t.sec);
+      rerenderSection(t.sec);
       return;
     }
-    if (el.dataset.photo) {
-      handlePhoto(el, t);
-      return;
-    }
+    if (el.dataset.photo) { handlePhoto(el, t); return; }
     if (el.type === "date" || el.type === "month") {
       setValue(t.sec, t.fid, t.idx, t.rep, el.value);
       save();
-      updateProgressUI();
+      updateTopProgress();
     }
   });
 
@@ -510,7 +587,7 @@
       setValue(t.sec, t.fid, t.idx, t.rep, arr);
       el.setAttribute("aria-pressed", String(arr.includes(v)));
       save();
-      refresh(t.sec);
+      rerenderSection(t.sec);
       return;
     }
     if (el.dataset.tagdel) {
@@ -529,13 +606,8 @@
       rerenderSection(t.sec);
       return;
     }
-    if (el.dataset.action === "summary") {
-      generateSummary();
-      return;
-    }
-    if (el.dataset.repAct) {
-      handleRepAction(el, t);
-    }
+    if (el.dataset.action === "summary") { generateSummary(); return; }
+    if (el.dataset.repAct) handleRepAction(el, t);
   });
 
   formRoot.addEventListener("keydown", (e) => {
@@ -575,7 +647,7 @@
   }
 
   function findRepField(secId, repId) {
-    const sec = S.sections.find((s) => s.id === secId);
+    const sec = sectionById(secId);
     if (!sec) return null;
     return sec.fields.find((f) => f.id === repId && f.type === "repeater");
   }
@@ -627,46 +699,24 @@
   }
 
   function rerenderSection(secId, focusFid) {
-    const sec = S.sections.find((s) => s.id === secId);
+    const sec = sectionById(secId);
     const node = document.getElementById("sec-" + secId);
-    if (!sec || !node) { renderForm(); return; }
-    const pr = progress();
-    const stat = pr.per[secId] || { total: 0, done: 0 };
-    const pct = stat.total ? Math.round((stat.done / stat.total) * 100) : 0;
-    const idx = S.sections.filter((s) => !s.when || s.when(state)).findIndex((s) => s.id === secId);
-    const body = sec.fields
-      .filter((f) => !f.when || f.when(state, null))
-      .map((f) => (f.type === "repeater" ? repeaterHtml(sec.id, f) : fieldHtml(sec.id, f, null, null, null)))
-      .join("");
+    if (!sec) return;
+    if (!node) { renderStep(); return; }
     const fresh = document.createElement("section");
     fresh.className = "card";
     fresh.id = "sec-" + secId;
-    fresh.innerHTML = `<div class="sec-head">
-        <span class="sec-num">${idx + 1}</span>
-        <div class="sec-title-wrap">
-          <h2 class="sec-title">${esc(sec.title)}</h2>
-          ${sec.sub ? `<p class="sec-sub">${esc(sec.sub)}</p>` : ""}
-        </div>
-        ${stat.total ? `<span class="sec-pct ${pct === 100 ? "full" : ""}">${pct}%</span>` : ""}
-      </div>
-      <div class="fields">${body}</div>`;
+    fresh.innerHTML = `<div class="fields">${sec.fields
+      .filter((f) => !f.when || f.when(state, null))
+      .map((f) => (f.type === "repeater" ? repeaterHtml(sec.id, f) : fieldHtml(sec.id, f, null, null, null)))
+      .join("")}</div>`;
     node.replaceWith(fresh);
     if (focusFid) {
       const box = $(`#sec-${secId} [data-taginput][data-fid="${focusFid}"]`);
       if (box) box.focus();
     }
-    updateProgressUI();
-  }
-
-  function refresh(secId) {
-    const before = S.sections.map((s) => (s.when ? !!s.when(state) : true)).join("|");
-    // re-render whole form but keep scroll
-    const y = window.scrollY;
-    const active = document.activeElement;
-    renderForm();
-    window.scrollTo(0, y);
-    renderNav();
-    markActiveNav();
+    if (warnedStep === stepIndex) markMissing();
+    updateTopProgress();
   }
 
   /* ---------------- photo ---------------- */
@@ -684,8 +734,7 @@
         c.width = Math.round(img.width * scale);
         c.height = Math.round(img.height * scale);
         c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-        const data = c.toDataURL("image/jpeg", 0.82);
-        state[t.sec][t.fid] = data;
+        state[t.sec][t.fid] = c.toDataURL("image/jpeg", 0.82);
         save(true);
         rerenderSection(t.sec);
         toast("الصورة اتحفظت");
@@ -696,11 +745,9 @@
     reader.readAsDataURL(file);
   }
 
-  /* ---------------- summary generator ---------------- */
+  /* ---------------- summary ---------------- */
   function generateSummary() {
     const p = state.personal, st = state.status, g = state.goal;
-    const name = p.full_name_en || "…";
-    const spec = st.specialty || "…";
     const stage = {
       student: "طالب طب", intern: "طبيب امتياز", resident: "طبيب مقيم",
       registrar: "نائب", specialist: "أخصائي", consultant: "استشاري",
@@ -713,58 +760,65 @@
     const markets = (g.markets || []).map((m) => (MARKETS.find((x) => x.v === m) || {}).l).filter(Boolean);
 
     const parts = [];
-    parts.push(`${stage} ${spec !== "…" ? "في " + spec : ""}${years ? "، " + years : ""}.`.replace(/\s+/g, " ").trim());
+    parts.push(`${stage} ${st.specialty ? "في " + st.specialty : ""}${years ? "، " + years : ""}.`.replace(/\s+/g, " ").trim());
     if (skills) parts.push(`خبرة عملية في ${skills}.`);
     if (procs) parts.push(`إجراءات منها ${procs}.`);
     if (certs) parts.push(`حاصل على ${certs} شهادة وتدريب معتمد.`);
     if (markets.length) parts.push(`مهتم بالعمل في ${markets.slice(0, 3).join(" و ")}.`);
 
-    const draft = parts.join(" ");
-    state.summary.summary_text = draft;
+    state.summary.summary_text = parts.join(" ");
     save(true);
     rerenderSection("summary");
     toast("دي مسودة مني — عدّلها بكلامك");
   }
 
-  /* ---------------- nav / scroll ---------------- */
-  navEl.addEventListener("click", (e) => {
-    const chip = e.target.closest(".nav-chip");
-    if (!chip) return;
-    const node = document.getElementById("sec-" + chip.dataset.target);
-    if (node) node.scrollIntoView({ behavior: "smooth", block: "start" });
-  });
+  /* ---------------- finish screen ---------------- */
+  function renderRecap() {
+    const p = state.personal, st = state.status;
+    const name = p.full_name_en || p.full_name_ar || "من غير اسم";
+    const spec = [st.specialty, st.subspecialty].filter(Boolean).join(" / ") || "التخصص لسه فاضي";
+    const certs = (state.certificates.certificates || []).filter((c) => c.cert_name).length;
+    const exps = (state.experience.experience || []).filter((x) => x.role_en || x.org_en).length;
+    const res = (state.research.research || []).filter((r) => r.res_title).length;
+    const langs = (state.languages.languages || []).filter((l) => l.lang).length;
+    const prog = overallProgress();
+    const bits = [];
+    if (certs) bits.push(arNum(certs) + " شهادة");
+    if (exps) bits.push(arNum(exps) + " خبرة");
+    if (res) bits.push(arNum(res) + " بحث");
+    if (langs) bits.push(arNum(langs) + " لغة");
 
-  function markActiveNav() {
-    const cards = $$(".card");
-    let current = null;
-    cards.forEach((c) => { if (c.getBoundingClientRect().top <= 160) current = c; });
-    $$(".nav-chip").forEach((chip) => {
-      chip.classList.toggle("active", current && chip.dataset.target === current.id.replace("sec-", ""));
-    });
+    $("#recap").innerHTML = `
+      <div class="recap-main">
+        <strong>${esc(name)}</strong>
+        <span>${esc(spec)}</span>
+      </div>
+      <div class="recap-meta">
+        ${bits.length ? `<span>${esc(bits.join(" · "))}</span>` : "<span>لسه مفيش تفاصيل كتير</span>"}
+        <span class="recap-pct">${arNum(prog.pct)}٪ من البيانات الأساسية</span>
+      </div>`;
   }
 
-  window.addEventListener("scroll", () => {
-    markActiveNav();
-    const bar = $("#bottomBar");
-    if (window.scrollY > 320) bar.classList.add("show"); else bar.classList.remove("show");
-  }, { passive: true });
-
-  $("#bbFinish").addEventListener("click", () => {
-    $("#finish").scrollIntoView({ behavior: "smooth", block: "start" });
-  });
-
-  /* ---------------- toast ---------------- */
-  let toastTimer = null;
-  function toast(msg) {
-    toastEl.textContent = msg;
-    toastEl.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+  function renderChecklist() {
+    const el = $("#checklist");
+    const items = STEPS.map((step) => {
+      const ch = stepChecks(step);
+      if (!ch.length) return "";
+      const missing = ch.filter((c) => !c.ok);
+      return `<div class="check-item ${missing.length ? "" : "ok"}">
+        <span class="ci-dot">${missing.length ? "" : "✓"}</span>
+        <span>${esc(step.title)}</span>
+        <span class="ci-note">${missing.length
+          ? "ناقص: " + esc(missing.slice(0, 2).map((m) => m.label).join("، ")) + (missing.length > 2 ? " +" + arNum(missing.length - 2) : "")
+          : "كمّل"}</span>
+      </div>`;
+    }).join("");
+    el.innerHTML = items;
   }
 
-  /* ---------------- export ---------------- */
+  /* ---------------- export / send ---------------- */
   function buildExport() {
-    const payload = {
+    return {
       schema: "doctor-cv-intake",
       version: 1,
       exported_at: new Date().toISOString(),
@@ -776,7 +830,6 @@
       },
       data: state
     };
-    return payload;
   }
   function fileName() {
     const n = (state.personal.full_name_en || "doctor").trim().replace(/\s+/g, "-").replace(/[^\w\-]/g, "");
@@ -792,77 +845,28 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast("ملف بياناتك اتحمّل — ابعتهولي");
   }
 
-  $("#exportJson").addEventListener("click", download);
-
-  $("#shareBtn").addEventListener("click", async () => {
+  async function sendData() {
     const file = new File([JSON.stringify(buildExport(), null, 2)], fileName(), { type: "application/json" });
+    let shared = false;
     try {
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: "بيانات السيرة الذاتية",
-          text: "ملف بيانات السيرة الذاتية"
-        });
-        toast("اتفتح قائمة المشاركة");
-        return;
+        await navigator.share({ files: [file], title: "بيانات سيرتي الذاتية", text: "بيانات السيرة الذاتية — جاهزة" });
+        shared = true;
       }
-    } catch (e) { /* المستخدم قفل المشاركة */ }
-    download();
-  });
-
-  $("#printBtn").addEventListener("click", () => {
-    buildPrint();
-    setTimeout(() => window.print(), 120);
-  });
-
-  $("#copyBtn").addEventListener("click", async () => {
-    const text = buildText();
-    try {
-      await navigator.clipboard.writeText(text);
-      toast("اتنسخ — الصقه في أي مكان");
     } catch (e) {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand("copy"); toast("اتنسخ"); } catch (err) { toast("مش قادر أنسخ على المتصفح ده"); }
-      ta.remove();
+      if (e && e.name === "AbortError") return;
     }
-  });
-
-  $("#importFile").addEventListener("change", (e) => {
-    const f = e.target.files && e.target.files[0];
-    if (!f) return;
-    const r = new FileReader();
-    r.onload = () => {
-      try {
-        const obj = JSON.parse(r.result);
-        const data = obj.data || obj;
-        if (!data || !data.personal) throw new Error("bad");
-        state = ensureShape(data);
-        save(true);
-        renderForm();
-        renderNav();
-        toast("اتحمّلت البيانات");
-      } catch (err) {
-        toast("الملف ده مش ملف بيانات سليم");
-      }
-    };
-    r.readAsText(f);
-  });
-
-  $("#resetBtn").addEventListener("click", () => {
-    if (!window.confirm("ده هيمسح كل اللي كتبته من الجهاز. متأكد؟")) return;
-    try { localStorage.removeItem(STORE_KEY); } catch (e) {}
-    state = blankState();
-    renderForm();
-    renderNav();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    toast("اتمسح — بدأنا من جديد");
-  });
+    if (!shared) download();
+    $("#sendBox").hidden = true;
+    $("#sentPanel").hidden = false;
+    $("#sentTitle").textContent = shared ? "تمام — البيانات في قائمة المشاركة" : "تمام — ملف البيانات اتحمّل على جهازك";
+    $("#sentBody").textContent = shared
+      ? "اختار واتساب أو إيميل وابعت الملف لم. نديم. أول ما يوصل، الشغل يبدأ."
+      : "ابعته لم. نديم على واتساب أو إيميل. أول ما يوصل، الشغل يبدأ.";
+    $("#sentPanel").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
 
   /* ---------------- print sheet ---------------- */
   const LEVEL_EN = { native: "Native", fluent: "Fluent", advanced: "Advanced", upper: "Upper-Intermediate", intermediate: "Intermediate", basic: "Basic" };
@@ -871,11 +875,7 @@
     if (!v) return "";
     const m = /^(\d{4})-(\d{2})$/.exec(String(v));
     if (!m) return String(v);
-    const mi = parseInt(m[2], 10) - 1;
-    return (MONTHS_EN[mi] || m[2]) + " " + m[1];
-  }
-  function labelOf(field, value) {
-    return { label: field.label, value: value };
+    return (MONTHS_EN[parseInt(m[2], 10) - 1] || m[2]) + " " + m[1];
   }
   function buildPrint() {
     const p = state.personal, st = state.status;
@@ -883,17 +883,12 @@
       .filter(Boolean).join("  •  ");
     const name = p.full_name_en || p.full_name_ar || "—";
     const role = [st.specialty, st.subspecialty].filter(Boolean).join(" — ");
-
     const blocks = [];
-
     const sec = (title, html) => html ? `<div class="pr-sec"><h2>${esc(title)}</h2>${html}</div>` : "";
-
     const kv = (k, v) => (v ? `<p class="pr-row"><b>${esc(k)}:</b> ${esc(v)}</p>` : "");
 
-    // summary
     if (state.summary.summary_text) blocks.push(sec("Professional Summary", `<p class="pr-row">${esc(state.summary.summary_text)}</p>`));
 
-    // experience
     const exps = (state.experience.experience || []).filter((x) => x.role_en || x.org_en);
     if (exps.length) {
       blocks.push(sec("Experience", exps.map((x) => {
@@ -909,7 +904,6 @@
       }).join("")));
     }
 
-    // education
     const edus = (state.education.education || []).filter((x) => x.university || x.degree);
     if (edus.length) {
       blocks.push(sec("Education", edus.map((x) => `<div class="pr-item">
@@ -919,7 +913,6 @@
       </div>`).join("")));
     }
 
-    // internship
     const intern = state.internship;
     if (intern.intern_hospital || (intern.rotations || []).length) {
       blocks.push(sec("Internship", `<div class="pr-item">
@@ -929,13 +922,11 @@
       </div>`));
     }
 
-    // certificates
     const certs = (state.certificates.certificates || []).filter((c) => c.cert_name && c.cert_show !== false);
     if (certs.length) {
       blocks.push(sec("Certifications & Training", `<ul>${certs.map((c) => `<li>${esc(c.cert_name)}${c.cert_issuer ? " — " + esc(c.cert_issuer) : ""}${c.cert_date ? ", " + esc(fmtMonth(c.cert_date)) : ""}${c.cert_hours ? " (" + esc(c.cert_hours) + ")" : ""}</li>`).join("")}</ul>`));
     }
 
-    // licensing
     const lic = state.licensing;
     const licRows = [];
     if (lic.syndicate === "member") licRows.push(`Egyptian Medical Syndicate${lic.syndicate_no ? " — No. " + lic.syndicate_no : ""}${lic.syndicate_year ? " (" + lic.syndicate_year + ")" : ""}`);
@@ -945,30 +936,22 @@
     (lic.memberships || []).forEach((m) => { if (m.society) licRows.push(`${m.society}${m.member_since ? " — since " + m.member_since : ""}`); });
     if (licRows.length) blocks.push(sec("Licensing & Memberships", `<ul>${licRows.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>`));
 
-    // skills
     const sk = state.skills;
-    const skRows = [
-      ["Clinical", sk.clinical], ["Procedures", sk.procedures_skill],
-      ["Diagnostics", sk.diagnostics], ["Technical", sk.technical], ["Other", sk.soft]
-    ].filter((r) => r[1] && r[1].length);
+    const skRows = [["Clinical", sk.clinical], ["Procedures", sk.procedures_skill], ["Diagnostics", sk.diagnostics], ["Technical", sk.technical], ["Other", sk.soft]].filter((r) => r[1] && r[1].length);
     if (skRows.length) blocks.push(sec("Skills", skRows.map((r) => kv(r[0], r[1].join(", "))).join("")));
 
-    // languages
     const langs = (state.languages.languages || []).filter((l) => l.lang);
     if (langs.length) blocks.push(sec("Languages", `<ul>${langs.map((l) => `<li>${esc(l.lang)} — ${esc(LEVEL_EN[l.level] || "")}${l.cert ? " (" + esc(l.cert) + (l.score ? " " + esc(l.score) : "") + ")" : ""}</li>`).join("")}</ul>`));
 
-    // research
     const res = (state.research.research || []).filter((r) => r.res_title);
     if (res.length) blocks.push(sec("Research & Publications", res.map((r) => `<div class="pr-item">
       <div class="pr-item-head">${esc(r.res_title)}</div>
       <div class="pr-item-meta">${esc([r.res_authors, r.res_venue, r.res_year, (r.res_type || "").toUpperCase(), r.res_doi].filter(Boolean).join(" · "))}</div>
     </div>`).join("")));
 
-    // activities
     const acts = (state.activities.activities || []).filter((a) => a.act_title);
     if (acts.length) blocks.push(sec("Activities & Achievements", `<ul>${acts.map((a) => `<li>${esc(a.act_title)}${a.act_org ? " — " + esc(a.act_org) : ""}${a.act_to ? " (" + esc(a.act_to) + ")" : ""}${a.act_details ? ": " + esc(a.act_details) : ""}</li>`).join("")}</ul>`));
 
-    // referees
     const refs = (state.referees.referees || []).filter((r) => r.ref_name);
     if (refs.length) blocks.push(sec("References", refs.map((r) => `<div class="pr-item">
       <div class="pr-item-head">${esc(r.ref_name)}${r.ref_title ? " — " + esc(r.ref_title) : ""}</div>
@@ -1012,8 +995,7 @@
               if (sf.when && !sf.when(state, it)) return;
               const sv = it[sf.id];
               if (!filled(sv)) return;
-              const label = sf.type === "toggle" ? sf.label : sf.label + ": " + (Array.isArray(sv) ? sv.join(", ") : sv);
-              parts.push(label);
+              parts.push(sf.type === "toggle" ? sf.label : sf.label + ": " + (Array.isArray(sv) ? sv.join(", ") : sv));
             });
             if (parts.length) rows.push(`  ${i + 1}) ` + parts.join(" | "));
           });
@@ -1030,44 +1012,107 @@
           rows.push(`${f.label}: ${v}`);
         }
       });
-      if (rows.length) {
-        line("## " + sec.title);
-        rows.forEach(line);
-        line("");
-      }
+      if (rows.length) { line("## " + sec.title); rows.forEach(line); line(""); }
     });
     return L.join("\n");
   }
+
+  /* ---------------- toast ---------------- */
+  let toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+  }
+
+  /* ---------------- wire up ---------------- */
+  $("#startBtn").addEventListener("click", () => showStep(0));
+  $("#nextBtn").addEventListener("click", () => {
+    if (stepIndex === STEPS.length) { $("#sendBtn").click(); return; }
+    goNext();
+  });
+  $("#prevBtn").addEventListener("click", goPrev);
+  $("#sendBtn").addEventListener("click", sendData);
+  $("#sentAgain").addEventListener("click", () => { $("#sendBox").hidden = false; $("#sentPanel").hidden = true; });
+
+  $("#exportJson").addEventListener("click", () => { download(); toast("ملف بياناتك اتحمّل — ابعتهولي"); });
+  $("#printBtn").addEventListener("click", () => { buildPrint(); setTimeout(() => window.print(), 120); });
+  $("#copyBtn").addEventListener("click", async () => {
+    const text = buildText();
+    try {
+      await navigator.clipboard.writeText(text);
+      toast("اتنسخ — الصقه في أي مكان");
+    } catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); toast("اتنسخ"); } catch (err) { toast("مش قادر أنسخ على المتصفح ده"); }
+      ta.remove();
+    }
+  });
+
+  $("#importFile").addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const obj = JSON.parse(r.result);
+        const data = obj.data || obj;
+        if (!data || !data.personal) throw new Error("bad");
+        state = ensureShape(data);
+        save(true);
+        if (stepIndex >= 0 && stepIndex < STEPS.length) renderStep(); else if (stepIndex === STEPS.length) { renderRecap(); renderChecklist(); }
+        toast("اتحمّلت البيانات");
+      } catch (err) {
+        toast("الملف ده مش ملف بيانات سليم");
+      }
+    };
+    r.readAsText(f);
+  });
+
+  $("#resetBtn").addEventListener("click", () => {
+    if (!window.confirm("ده هيمسح كل اللي كتبته من الجهاز. متأكد؟")) return;
+    try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+    state = blankState();
+    warnedStep = -1;
+    showStep(0);
+    toast("اتمسح — بدأنا من جديد");
+  });
+
+  $("#restoreNo").addEventListener("click", () => {
+    if (!window.confirm("ده هيمسح المسودة المحفوظة. متأكد؟")) return;
+    try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+    state = blankState();
+    banner.hidden = true;
+    warnedStep = -1;
+    showStep(0);
+    toast("بدأنا من جديد");
+  });
 
   /* ---------------- boot ---------------- */
   function boot() {
     initTheme();
     const draft = loadDraft();
-    state = draft ? ensureShape(draft) : blankState();
-    renderNav();
-    renderForm();
-    markActiveNav();
+    state = draft && draft.data ? ensureShape(draft.data) : blankState();
 
     if (draft && lastSaved) {
       banner.hidden = false;
       $("#restoreWhen").textContent = "آخر حفظ: " + new Date(lastSaved).toLocaleString("ar-EG");
-      $("#restoreYes").hidden = true;
-      $("#restoreNo").textContent = "ابدأ من جديد";
+      $("#saveState").textContent = "اتحفظ " + timeShort(new Date(lastSaved));
     }
-    $("#restoreNo").addEventListener("click", () => {
-      if (!window.confirm("ده هيمسح المسودة المحفوظة. متأكد؟")) return;
-      try { localStorage.removeItem(STORE_KEY); } catch (e) {}
-      state = blankState();
-      banner.hidden = true;
-      renderForm();
-      renderNav();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      toast("بدأنا من جديد");
-    });
-    if (lastSaved) $("#saveState").textContent = "اتحفظ " + timeShort(new Date(lastSaved));
+    showIntro();
+    updateTopProgress();
+
+    // يكمّل من الخطوة اللي وقف عندها لو المسودة فيها شغل
+    if (draft && draft.data && (draft.data.personal.full_name_en || draft.data.personal.phone || draft.data.goal.goal_type)) {
+      const target = Math.min(Math.max(draft.step == null ? 0 : draft.step, 0), STEPS.length - 1);
+      if (target > 0) showStep(target);
+    }
   }
 
-  formRoot.addEventListener("submit", (e) => e.preventDefault());
   let booted = false;
   function bootOnce() { if (booted) return; booted = true; boot(); }
   document.addEventListener("DOMContentLoaded", bootOnce);
