@@ -78,7 +78,7 @@ const SCHEMA = {
     {
       id: "goal",
       title: "هدف السيرة الذاتية",
-      sub: "السؤال اللي بيحدد شكل كل اللي بعده. اختار واحد.",
+      sub: "السؤال اللي بيحدد شكل الشغل كله. اختار واحد، وأنا هظبط باقي الأسئلة عليه.",
       fields: [
         {
           id: "goal_type",
@@ -95,20 +95,20 @@ const SCHEMA = {
         { id: "job_title_en", type: "text", label: "اسم الوظيفة (بالإنجليزي)", ph: "Resident – Internal Medicine", req: true, dir: "ltr", when: (s) => s.goal.goal_type === "job" },
         { id: "job_employer", type: "text", label: "الجهة أو المستشفى", ph: "King Fahad Medical City", when: (s) => s.goal.goal_type === "job" },
         { id: "job_country", type: "text", label: "البلد والمدينة", ph: "Riyadh, Saudi Arabia", when: (s) => s.goal.goal_type === "job" },
-        { id: "job_link", type: "text", label: "لينك الإعلان", ph: "https://...", dir: "ltr", hint: "لو معاك اللينك ابعته — بيساعدني أظبط الكلمات المفتاحية.", when: (s) => s.goal.goal_type === "job" },
-        { id: "job_deadline", type: "month", label: "آخر ميعاد للتقديم", hint: "لو معروف.", when: (s) => s.goal.goal_type === "job" },
+        { id: "job_link", type: "text", label: "لينك الإعلان", ph: "https://...", dir: "ltr", hint: "لو معاك اللينك ابعتهولي — بيساعدني أظبط السيرة على الكلمات اللي بيدوروا عليها.", when: (s) => s.goal.goal_type === "job" },
+        { id: "job_deadline", type: "month", label: "آخر ميعاد للتقديم", hint: "لو معروف. لو مش محدد سيبه فاضي.", when: (s) => s.goal.goal_type === "job" },
         {
           id: "job_keywords",
           type: "tags",
           label: "أهم الكلمات اللي في إعلان الوظيفة",
-          hint: "زي: ICU، mechanical ventilation، ACLS، teaching. دي اللي هخلي الـCV يلفّ حواليها.",
+          hint: "زي: ICU، mechanical ventilation، ACLS. هستخدم دي عشان أبني السيرة حوالين اللي هما عايزينه.",
           when: (s) => s.goal.goal_type === "job"
         },
         {
           id: "job_fit",
           type: "textarea",
           label: "ليه انت مناسب للوظيفة دي؟",
-          hint: "اكتب اللي عندك بصراحة وبكلامك — أنا اللي هصيغه. مش لازم يكون مرتب.",
+          hint: "اكتب اللي عندك بصراحة وبكلامك — أنا اللي هصيغه، ومش لازم يكون مرتب.",
           when: (s) => s.goal.goal_type === "job"
         },
 
@@ -116,7 +116,7 @@ const SCHEMA = {
           id: "markets",
           type: "chips",
           label: "البلد أو السوق اللي بتحضّر له",
-          hint: "ممكن تختار أكتر من واحد. الاختيار هنا بيغيّر أسئلة الترخيص والامتحانات تحت.",
+          hint: "ممكن تختار أكتر من واحد. اختيارك هنا بيغيّر أسئلة الترخيص والامتحانات اللي تحت.",
           opts: MARKETS,
           req: true,
           when: (s) => s.goal.goal_type === "market" || s.goal.goal_type === "job"
@@ -157,7 +157,7 @@ const SCHEMA = {
           id: "gen_focus",
           type: "textarea",
           label: "إيه أهم حاجة عايز السيرة الذاتية تبرزها؟",
-          hint: "مثال: خبرة العناية المركزة، أو إجراءات معيّنة، أو إشراف وتعليم.",
+          hint: "مثال: خبرة العناية المركزة، أو إجراءات معيّنة، أو إشراف وتعليم. ده اللي هبني عليه أول السيرة.",
           when: (s) => s.goal.goal_type === "general"
         },
 
@@ -175,7 +175,7 @@ const SCHEMA = {
           id: "cv_format",
           type: "radio",
           label: "شكل السيرة الذاتية",
-          hint: "لو مش متأكد اختار «زمني» — هو الآمن في ٩٠٪ من الحالات.",
+          hint: "لو مش متأكد اختار «زمني» — ده اللي بيمشي في أغلب الحالات وأنا هظبطه على اللي يناسبك.",
           opts: [
             { v: "chrono", l: "زمني (Chronological)", sub: "الأحدث الأول — الأكثر قبولًا" },
             { v: "competency", l: "مبني على الكفاءات", sub: "مناسب لبريطانيا و NHS" },
@@ -192,7 +192,7 @@ const SCHEMA = {
             { v: "3", l: "٣ صفحات أو أكتر" }
           ]
         },
-        { id: "cv_deadline", type: "date", label: "محتاج السيرة الذاتية امتى؟", hint: "لو في ميعاد محدد. لو مش مستعجل سيبها فاضية." }
+        { id: "cv_deadline", type: "date", label: "محتاج السيرة الذاتية امتى؟", hint: "لو في ميعاد محدد. لو مش مستعجل، سيبها فاضية." }
       ]
     },
 
@@ -200,7 +200,7 @@ const SCHEMA = {
     {
       id: "personal",
       title: "البيانات الشخصية",
-      sub: "اكتب الاسم زي ما هو مكتوب في الباسبور بالظبط.",
+      sub: "اكتب اسمك زي ما هو في الباسبور بالظبط — ده أول حاجة هتظهر في السيرة اللي هعملهالك.",
       fields: [
         { id: "full_name_en", type: "text", label: "الاسم الكامل (بالإنجليزي)", ph: "Ahmed Mohamed Ali Hassan", req: true, dir: "ltr" },
         { id: "full_name_ar", type: "text", label: "الاسم بالعربي", ph: "أحمد محمد علي حسن" },
@@ -223,7 +223,7 @@ const SCHEMA = {
             { v: "female", l: "أنثى" }
           ]
         },
-        { id: "dob", type: "date", label: "تاريخ الميلاد", hint: "مش كل الدول بتحب تاريخ الميلاد في الـCV — لو مش عايزه يظهر قولي في الملاحظات." },
+        { id: "dob", type: "date", label: "تاريخ الميلاد", hint: "مش كل الدول بتحب تاريخ الميلاد في السيرة — لو مش عايزه يظهر قولي في الملاحظات وأنا هشيله." },
         { id: "nationality", type: "text", label: "الجنسية", ph: "Egyptian" },
         {
           id: "marital_status",
@@ -242,12 +242,12 @@ const SCHEMA = {
         { id: "phone", type: "text", label: "رقم الموبايل / واتساب", ph: "+20 1X XXX XXXX", req: true, dir: "ltr" },
         { id: "email", type: "text", label: "الإيميل", ph: "name@example.com", req: true, dir: "ltr" },
         { id: "linkedin", type: "text", label: "لينك LinkedIn", ph: "linkedin.com/in/...", dir: "ltr" },
-        { id: "scholar", type: "text", label: "Google Scholar أو ORCID", ph: "orcid.org/0000-...", dir: "ltr", hint: "لو عندك أبحاث، ده بيرفع شكل الـCV أكاديميًا." },
+        { id: "scholar", type: "text", label: "Google Scholar أو ORCID", ph: "orcid.org/0000-...", dir: "ltr", hint: "لو عندك أبحاث، ده بيرفع شكل السيرة أكاديميًا." },
         {
           id: "photo",
           type: "photo",
           label: "صورة شخصية",
-          hint: "اختيارية. الصورة مطلوبة في الخليج ومصر أحيانًا، ومش محبوبة في بريطانيا وأمريكا. لو مش عارف، سيبها فاضية."
+          hint: "اختيارية. مطلوبة في الخليج ومصر أحيانًا، ومش محبوبة في بريطانيا وأمريكا. لو مش عارف، سيبها فاضية وهقولك رأيي."
         }
       ]
     },
@@ -256,7 +256,7 @@ const SCHEMA = {
     {
       id: "status",
       title: "الوضع المهني الحالي",
-      sub: "عشان أعرف أبدأ السيرة الذاتية من فين.",
+      sub: "عشان أعرف أبدأ سيرتك من فين، وأخاطب الجهة اللي هتقدّم لها صح.",
       fields: [
         {
           id: "career_stage",
@@ -296,7 +296,7 @@ const SCHEMA = {
           type: "text",
           label: "مدة الإشعار عندك (Notice period)",
           ph: "1 month / immediate",
-          hint: "مهم جدًا في الخليج وأوروبا — بيسألوا عليه بدري."
+          hint: "مهم جدًا في الخليج وأوروبا — بيسألوا عليه بدري، فمحتاجه منك."
         },
         {
           id: "relocate",
@@ -313,7 +313,7 @@ const SCHEMA = {
           type: "text",
           label: "وضع الإقامة / التأشيرة",
           ph: "Need sponsorship / EU citizen / Has UAE residency",
-          hint: "لو بتقدّم بره بلدك. لو مش عارف اكتب «مش متأكد»."
+          hint: "لو بتقدّم بره بلدك. لو مش متأكد اكتب «مش متأكد» وأنا أظبطها."
         }
       ]
     },
@@ -322,7 +322,7 @@ const SCHEMA = {
     {
       id: "education",
       title: "التعليم",
-      sub: "ابدأ بدرجة الطب، وبعدها أي درجة أعلى (ماجستير / دكتوراه / دبلومة).",
+      sub: "ابدأ بدرجة الطب، وبعدها أي درجة أعلى. لو عندك ماجستير أو دبلومة ضيفها — بتفرق.",
       fields: [
         {
           id: "education",
@@ -355,7 +355,7 @@ const SCHEMA = {
             { id: "year_from", type: "year", label: "من سنة" },
             { id: "year_to", type: "year", label: "إلى سنة (التخرج)", req: true },
             { id: "grade", type: "text", label: "التقدير أو المعدل", ph: "Very Good / GPA 3.4" },
-            { id: "edu_notes", type: "textarea", label: "ملاحظات", hint: "رسالة الماجستير، مشروع التخرج، ترتيبك على الدفعة…", rows: 2 }
+            { id: "edu_notes", type: "textarea", label: "ملاحظات", hint: "رسالة الماجستير، مشروع التخرج، ترتيبك على الدفعة… أي حاجة بتقوّي الدرجة.", rows: 2 }
           ]
         }
       ]
@@ -365,7 +365,7 @@ const SCHEMA = {
     {
       id: "internship",
       title: "سنة الامتياز",
-      sub: "لو عدّيت مرحلة الامتياز. سيبها فاضية لو لسه.",
+      sub: "لو عدّيت مرحلة الامتياز. لو لسه، سيبها فاضية وخليها عليّا.",
       fields: [
         { id: "intern_hospital", type: "text", label: "المستشفى", ph: "Menoufia University Hospitals", dir: "ltr" },
         { id: "intern_university", type: "text", label: "الجامعة / الجهة", dir: "ltr" },
@@ -391,7 +391,7 @@ const SCHEMA = {
     {
       id: "experience",
       title: "الخبرة العملية",
-      sub: "الوظايف والتدريبات بأجر أو بدون، من الأحدث للأقدم.",
+      sub: "من الأحدث للأقدم. مش لازم تكتبها مرتبة — اكتب اللي فاكره وأنا هصيغه.",
       fields: [
         {
           id: "experience",
@@ -425,7 +425,7 @@ const SCHEMA = {
               id: "duties",
               type: "textarea",
               label: "أهم اللي كنت بتعمله",
-              hint: "سطر لكل حاجة، وابدأ بفعل + رقم لو ينفع: «Managed 12-bed ward»، «Performed 40+ lumbar punctures». متكتبش جمل عامة.",
+              hint: "سطر لكل حاجة، وابدأ بفعل + رقم لو ينفع: «Managed 12-bed ward»، «Performed 40+ lumbar punctures». متكتبش جمل عامة — وأنا هعيد الصياغة.",
               rows: 4
             },
             { id: "patients", type: "text", label: "عدد المرضى أو الأسرّة تحت إشرافك", ph: "~25 patients/day", hint: "الرقم بيفرق كتير. لو تقريبي اكتب «~»." },
@@ -441,7 +441,7 @@ const SCHEMA = {
     {
       id: "certificates",
       title: "الشهادات العلمية والتدريبات",
-      sub: "كل شهادة أو تدريب في كارت لوحده. الترتيب هنا هو ترتيب ظهورهم في السيرة الذاتية — الأول يعني الأهم.",
+      sub: "كل شهادة أو تدريب في كارت لوحده. رتّبهم من الأهم للأقل — الترتيب ده هو اللي هيظهر في السيرة.",
       fields: [
         {
           id: "certificates",
@@ -465,8 +465,8 @@ const SCHEMA = {
             { id: "cert_hours", type: "text", label: "عدد الساعات أو نقاط CME", ph: "24 CME" },
             { id: "cert_id", type: "text", label: "رقم الشهادة", dir: "ltr" },
             { id: "cert_link", type: "text", label: "لينك الشهادة (لو موجود)", ph: "https://...", dir: "ltr" },
-            { id: "cert_details", type: "textarea", label: "تفاصيل تفتكرها مهمة", hint: "المحتوى، المشرف، المشروع العملي، النتيجة…", rows: 2 },
-            { id: "cert_show", type: "toggle", label: "تظهر في السيرة الذاتية", hint: "اقفلها لو الشهادة قديمة أو مش مرتبطة بالتخصص." }
+            { id: "cert_details", type: "textarea", label: "تفاصيل تفتكرها مهمة", hint: "المحتوى، المشرف، المشروع العملي، النتيجة… أي حاجة بتقوّي الشهادة.", rows: 2 },
+            { id: "cert_show", type: "toggle", label: "تظهر في السيرة الذاتية", hint: "اقفلها لو الشهادة قديمة أو مش مرتبطة بتخصصك — أنا مش هحطها في السيرة." }
           ]
         }
       ]
@@ -476,7 +476,7 @@ const SCHEMA = {
     {
       id: "licensing",
       title: "الترخيص والامتحانات",
-      sub: "دي اللي بتوقف أو بتفتح التقديم — لازم تبقى واضحة.",
+      sub: "دي اللي بتوقف أو بتفتح التقديم، فمحتاجها منك واضحة.",
       fields: [
         {
           id: "syndicate",
@@ -529,7 +529,7 @@ const SCHEMA = {
             },
             { id: "exam_score", type: "text", label: "الدرجة أو النتيجة", dir: "ltr" },
             { id: "exam_date", type: "month", label: "تاريخ الامتحان" },
-            { id: "exam_notes", type: "text", label: "ملاحظات", hint: "محاولات، صلاحية النتيجة، حاجة محتاج أذكرها." }
+            { id: "exam_notes", type: "text", label: "ملاحظات", hint: "محاولات، صلاحية النتيجة، أي حاجة محتاج أذكرها." }
           ]
         },
 
@@ -586,7 +586,7 @@ const SCHEMA = {
     {
       id: "skills",
       title: "المهارات",
-      sub: "كل مهارة كلمة أو كلمتين، وبعدها Enter. الأرقام بتفرق.",
+      sub: "كل مهارة كلمة أو كلمتين وبعدها Enter. الأرقام بتفرق كتير، فمتبخلش بيها.",
       fields: [
         { id: "clinical", type: "tags", label: "مهارات إكلينيكية", ph: "History taking, ward rounds, ICU management…" },
         { id: "procedures_skill", type: "tags", label: "إجراءات بتعملها بثقة", ph: "Suturing (50+), CVC insertion (15), LP (20)…" },
@@ -600,7 +600,7 @@ const SCHEMA = {
     {
       id: "languages",
       title: "اللغات",
-      sub: "المستوى الحقيقي، مش المتفائل. الامتحانات الرسمية بتفرق.",
+      sub: "اكتب المستوى الحقيقي مش المتفائل — أنا مش هكتب عنك حاجة مش صح.",
       fields: [
         {
           id: "languages",
@@ -625,7 +625,7 @@ const SCHEMA = {
     {
       id: "research",
       title: "الأبحاث والمنشورات",
-      sub: "لو عندك أي بحث — حتى لو لسه تحت المراجعة — ده بيغير تقييم الـCV.",
+      sub: "لو عندك أي بحث، حتى لو لسه تحت المراجعة، قولهولي — ده بيرفع تقييم السيرة عند أي جهة.",
       fields: [
         {
           id: "research",
@@ -676,7 +676,7 @@ const SCHEMA = {
     {
       id: "activities",
       title: "أنشطة وإنجازات",
-      sub: "تدريس، تدقيق (Audit)، تطوع، جوائز، أو دور قيادي. أي حاجة بتضيف وزن.",
+      sub: "تدريس، تدقيق، تطوع، جوائز، أو دور قيادي. أي حاجة بتضيف وزن — اكتبها.",
       fields: [
         {
           id: "activities",
@@ -720,9 +720,9 @@ const SCHEMA = {
           type: "textarea",
           label: "عرّفني بنفسك في فقرة",
           rows: 5,
-          hint: "مين انت، تخصصك، أقوى حاجة عندك، وانت رايح فين. لو مش عارف تبدأ، اضغط الزرار تحت وأنا أقترح مسودة من بياناتك."
+          hint: "مين انت، تخصصك، أقوى حاجة عندك، وانت رايح فين. لو مش عارف تبدأ، اضغط الزرار تحت وأنا أقترح مسودة من بياناتك وهتعدّلها."
         },
-        { id: "gen_summary_btn", type: "action", action: "summary", label: "اقترح مسودة من البيانات اللي فوق" }
+        { id: "gen_summary_btn", type: "action", action: "summary", label: "اقترح لي مسودة من البيانات اللي فوق" }
       ]
     },
 
@@ -730,7 +730,7 @@ const SCHEMA = {
     {
       id: "referees",
       title: "المراجع (References)",
-      sub: "٢ لـ ٣ أشخاص يعرفوا شغلك. اسألهم الأول قبل ما تحط أسماءهم.",
+      sub: "محتاج ٢ لـ ٣ أشخاص يعرفوا شغلك. اسألهم الأول قبل ما تحط أسماءهم.",
       fields: [
         {
           id: "referees",
@@ -756,7 +756,7 @@ const SCHEMA = {
     {
       id: "notes",
       title: "ملاحظات ليّا",
-      sub: "أي حاجة تحب تظهر، أو تتخفي، أو نتكلم فيها.",
+      sub: "أي حاجة تحب تظهر، أو تتخفي، أو نتكلم فيها — مكانها هنا.",
       fields: [
         {
           id: "contact_pref",
@@ -768,7 +768,7 @@ const SCHEMA = {
             { v: "email", l: "إيميل" }
           ]
         },
-        { id: "hide_list", type: "textarea", label: "حاجات مش عايزها تظهر في السيرة الذاتية", rows: 2, hint: "زي: تاريخ الميلاد، صورة، وظيفة قديمة." },
+        { id: "hide_list", type: "textarea", label: "حاجات مش عايزها تظهر في السيرة الذاتية", rows: 2, hint: "زي: تاريخ الميلاد، صورة، وظيفة قديمة. قوللي وأنا هشيلها." },
         { id: "extra_notes", type: "textarea", label: "أي حاجة تانية", rows: 3 }
       ]
     }

@@ -594,7 +594,7 @@
       const cards = $$(`#sec-${t.sec} .rep-card`);
       const last = cards[cards.length - 1];
       if (last) last.scrollIntoView({ behavior: "smooth", block: "center" });
-      toast("اتضاف كارت جديد");
+      toast("ضفت كارت جديد — كمّل بياناته");
       return;
     }
     if (act === "del") {
@@ -723,7 +723,7 @@
     state.summary.summary_text = draft;
     save(true);
     rerenderSection("summary");
-    toast("دي مسودة — عدّلها بكلامك");
+    toast("دي مسودة مني — عدّلها بكلامك");
   }
 
   /* ---------------- nav / scroll ---------------- */
@@ -792,7 +792,7 @@
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast("نزل ملف البيانات");
+    toast("ملف بياناتك اتحمّل — ابعتهولي");
   }
 
   $("#exportJson").addEventListener("click", download);

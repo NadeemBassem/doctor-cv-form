@@ -165,6 +165,22 @@ main {
 }
 .lead { margin: 0; color: var(--text-2); font-size: 15px; max-width: 62ch; }
 
+.sign {
+  margin: 14px 0 0;
+  font-weight: 700;
+  color: var(--olive);
+  font-size: 14px;
+}
+.handoff {
+  margin-top: 18px;
+  border: 1px solid var(--olive-soft-2);
+  background: var(--olive-soft);
+  border-radius: 16px;
+  padding: 16px 18px;
+}
+.handoff p { margin: 0 0 8px; font-size: 13.6px; line-height: 1.8; color: var(--text); }
+.handoff .handoff-sign { margin: 0; font-weight: 700; color: var(--olive); font-size: 13px; }
+
 .facts {
   list-style: none;
   margin: 20px 0 0;
