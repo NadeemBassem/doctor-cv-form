@@ -667,6 +667,63 @@ html[data-theme="dark"] input[type="month"].input::-webkit-calendar-picker-indic
 }
 .site-foot .dot { opacity: .5; }
 
+/* ---------- خدمات الجرافيك والميديا ---------- */
+.promo {
+  position: relative;
+  margin: 22px 0 0;
+  padding: 22px 20px 20px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background:
+    radial-gradient(115% 95% at 100% 0%, var(--olive-soft-2), transparent 62%),
+    var(--surface);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.promo::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, var(--olive-strong), transparent 85%);
+}
+.promo-eyebrow { margin: 0 0 8px; font-size: 11.5px; font-weight: 700; color: var(--olive); }
+.promo h2 {
+  margin: 0 0 8px;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.45;
+  letter-spacing: -.3px;
+}
+.promo-lead { margin: 0; font-size: 13.4px; line-height: 1.85; color: var(--text-2); max-width: 54ch; }
+.promo-tags { list-style: none; display: flex; flex-wrap: wrap; gap: 7px; margin: 14px 0 0; padding: 0; }
+.promo-tags li {
+  font-size: 11.8px;
+  font-weight: 600;
+  color: var(--olive);
+  background: var(--olive-soft);
+  border: 1px solid var(--olive-soft-2);
+  border-radius: 999px;
+  padding: 5px 11px;
+}
+.promo-btn { margin-top: 16px; width: 100%; }
+@media (min-width: 620px) {
+  .promo { padding: 26px 26px 24px; }
+  .promo h2 { font-size: 21px; }
+  .promo-btn { width: auto; min-width: 220px; }
+}
+
+.sent-promo { margin: 0; font-size: 12.6px; line-height: 1.8; color: var(--text-2); }
+.sent-promo a {
+  color: var(--olive);
+  font-weight: 700;
+  text-decoration: none;
+  border-bottom: 1px solid var(--olive-soft-2);
+}
+.sent-promo a:hover { border-bottom-color: var(--olive); }
+
 /* ---------- Bottom bar ---------- */
 .bottombar {
   position: fixed;
@@ -735,7 +792,7 @@ html[data-theme="dark"] input[type="month"].input::-webkit-calendar-picker-indic
   @page { size: A4; margin: 16mm 15mm; }
   html, body { background: #fff !important; color: #111 !important; }
   .glow, .topbar, .section-nav, .bottombar, .toast, .banner,
-  #formRoot, .intro, .finish, .site-foot { display: none !important; }
+  #formRoot, .intro, .finish, .site-foot, .promo { display: none !important; }
   .print-area { display: block !important; }
   .print-area * { color: #111 !important; }
 }
