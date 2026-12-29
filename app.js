@@ -35,6 +35,7 @@
 
   let state = {};
   let stepIndex = -1;          // -1 = intro, 0..n-1 = steps, n = finish
+  let promoAfterSend = false;  // قسم الخدمات بيظهر بعد الإرسال بس (أو في آخر خطوة)
   let warnedStep = -1;         // step index whose warning is already showing
   let saveTimer = null;
   let lastSaved = null;
@@ -403,8 +404,17 @@
     $("#progressLine").style.width = p.pct + "%";
   }
 
+  /* قسم خدمات الجرافيك والميديا: آخر خطوة + شاشة التأكيد بس */
+  function updatePromo() {
+    const promo = $("#promo");
+    if (!promo) return;
+    promo.hidden = !(promoAfterSend || stepIndex === STEPS.length - 1);
+  }
+
   function showIntro() {
     stepIndex = -1;
+    promoAfterSend = false;
+    updatePromo();
     introScreen.hidden = false;
     wizard.hidden = true;
     finishScreen.hidden = true;
@@ -419,6 +429,7 @@
     wizard.hidden = false;
     finishScreen.hidden = true;
     renderStep();
+    updatePromo();
     bottomBar.classList.add("show");
     bottomBar.classList.remove("is-finish");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -436,6 +447,8 @@
     $("#bbFill").style.width = "100%";
     $("#prevBtn").innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 6l6 6-6 6"/></svg> السابق';
     setNextLabel("ابعت بياناتي");
+    promoAfterSend = false;
+    updatePromo();
     renderRecap();
     renderChecklist();
     $("#sendBox").hidden = false;
@@ -932,6 +945,8 @@
   }
 
   function setSendState(kind, ref) {
+    promoAfterSend = kind === "sent";
+    updatePromo();
     $("#sendBox").hidden = kind !== "idle";
     $("#sentPanel").hidden = kind === "idle";
     $("#failPanel").hidden = kind !== "fail";
