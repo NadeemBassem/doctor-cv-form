@@ -7,7 +7,20 @@ window.SHEET_COLS = [
   "rep": false,
   "type": "radio",
   "label": "هتقدم بالسيرة الذاتية دي على حاجة معينة، ولا في العموم؟",
-  "opts": []
+  "opts": [
+   [
+    "job",
+    "وظيفة أو فرصة محددة"
+   ],
+   [
+    "market",
+    "سوق أو بلد معيّن"
+   ],
+   [
+    "general",
+    "لسه مش محدد"
+   ]
+  ]
  },
  {
   "sec": "goal",
@@ -79,7 +92,64 @@ window.SHEET_COLS = [
   "rep": false,
   "type": "chips",
   "label": "البلد أو السوق اللي بتحضّر له",
-  "opts": []
+  "opts": [
+   [
+    "egypt",
+    "مصر"
+   ],
+   [
+    "saudi",
+    "السعودية"
+   ],
+   [
+    "uae",
+    "الإمارات"
+   ],
+   [
+    "qatar",
+    "قطر"
+   ],
+   [
+    "kuwait",
+    "الكويت"
+   ],
+   [
+    "oman",
+    "عمان"
+   ],
+   [
+    "bahrain",
+    "البحرين"
+   ],
+   [
+    "uk",
+    "بريطانيا"
+   ],
+   [
+    "ie",
+    "أيرلندا"
+   ],
+   [
+    "us",
+    "أمريكا"
+   ],
+   [
+    "ca",
+    "كندا"
+   ],
+   [
+    "de",
+    "ألمانيا"
+   ],
+   [
+    "au",
+    "أستراليا"
+   ],
+   [
+    "other",
+    "بلد تاني"
+   ]
+  ]
  },
  {
   "sec": "goal",
@@ -106,7 +176,40 @@ window.SHEET_COLS = [
   "rep": false,
   "type": "chips",
   "label": "نوع الوظايف اللي بتدوّر عليها",
-  "opts": []
+  "opts": [
+   [
+    "intern",
+    "امتياز / Intern"
+   ],
+   [
+    "resident",
+    "طبيب مقيم / Resident"
+   ],
+   [
+    "registrar",
+    "Registrar"
+   ],
+   [
+    "specialist",
+    "أخصائي / Specialist"
+   ],
+   [
+    "consultant",
+    "استشاري / Consultant"
+   ],
+   [
+    "gp",
+    "طبيب عام / GP"
+   ],
+   [
+    "rmo",
+    "RMO"
+   ],
+   [
+    "research",
+    "بحث / زمالة أكاديمية"
+   ]
+  ]
  },
  {
   "sec": "goal",
@@ -115,7 +218,28 @@ window.SHEET_COLS = [
   "rep": false,
   "type": "chips",
   "label": "نوع جهة العمل",
-  "opts": []
+  "opts": [
+   [
+    "gov",
+    "حكومي"
+   ],
+   [
+    "private",
+    "خاص"
+   ],
+   [
+    "university",
+    "جامعي / تعليمي"
+   ],
+   [
+    "ngo",
+    "منظمات / NGOs"
+   ],
+   [
+    "tele",
+    "عن بُعد / Telemedicine"
+   ]
+  ]
  },
  {
   "sec": "goal",
@@ -133,7 +257,20 @@ window.SHEET_COLS = [
   "rep": false,
   "type": "radio",
   "label": "لغة السيرة الذاتية",
-  "opts": []
+  "opts": [
+   [
+    "en",
+    "إنجليزي"
+   ],
+   [
+    "ar",
+    "عربي"
+   ],
+   [
+    "both",
+    "النسختين"
+   ]
+  ]
  },
  {
   "sec": "goal",
@@ -142,7 +279,20 @@ window.SHEET_COLS = [
   "rep": false,
   "type": "radio",
   "label": "شكل السيرة الذاتية",
-  "opts": []
+  "opts": [
+   [
+    "chrono",
+    "زمني (Chronological)"
+   ],
+   [
+    "competency",
+    "مبني على الكفاءات"
+   ],
+   [
+    "academic",
+    "أكاديمي / بحثي"
+   ]
+  ]
  },
  {
   "sec": "goal",
@@ -151,7 +301,20 @@ window.SHEET_COLS = [
   "rep": false,
   "type": "radio",
   "label": "الطول المتوقع",
-  "opts": []
+  "opts": [
+   [
+    "1",
+    "صفحة واحدة"
+   ],
+   [
+    "2",
+    "صفحتين"
+   ],
+   [
+    "3",
+    "٣ صفحات أو أكتر"
+   ]
+  ]
  },
  {
   "sec": "goal",
@@ -187,7 +350,20 @@ window.SHEET_COLS = [
   "rep": false,
   "type": "select",
   "label": "اللقب",
-  "opts": []
+  "opts": [
+   [
+    "dr",
+    "Dr."
+   ],
+   [
+    "prof",
+    "Prof."
+   ],
+   [
+    "none",
+    "من غير لقب"
+   ]
+  ]
  },
  {
   "sec": "personal",
@@ -196,7 +372,16 @@ window.SHEET_COLS = [
   "rep": false,
   "type": "select",
   "label": "النوع",
-  "opts": []
+  "opts": [
+   [
+    "male",
+    "ذكر"
+   ],
+   [
+    "female",
+    "أنثى"
+   ]
+  ]
  },
  {
   "sec": "personal",
@@ -223,7 +408,24 @@ window.SHEET_COLS = [
   "rep": false,
   "type": "select",
   "label": "الحالة الاجتماعية",
-  "opts": []
+  "opts": [
+   [
+    "single",
+    "أعزب / Single"
+   ],
+   [
+    "married",
+    "متزوج / Married"
+   ],
+   [
+    "other",
+    "غير ذلك"
+   ],
+   [
+    "skip",
+    "مش عايز أذكرها"
+   ]
+  ]
  },
  {
   "sec": "personal",
@@ -304,7 +506,40 @@ window.SHEET_COLS = [
   "rep": false,
   "type": "select",
   "label": "انت دلوقتي في أنهي مرحلة؟",
-  "opts": []
+  "opts": [
+   [
+    "student",
+    "طالب طب (لسه متخرجتش)"
+   ],
+   [
+    "intern",
+    "طبيب امتياز / Intern"
+   ],
+   [
+    "resident",
+    "طبيب مقيم / Resident"
+   ],
+   [
+    "registrar",
+    "Registrar / نائب"
+   ],
+   [
+    "specialist",
+    "أخصائي / Specialist"
+   ],
+   [
+    "consultant",
+    "استشاري / Consultant"
+   ],
+   [
+    "gp",
+    "طبيب عام / GP"
+   ],
+   [
+    "nonpracticing",
+    "متخرج ومش بممارس حاليًا"
+   ]
+  ]
  },
  {
   "sec": "status",
@@ -331,7 +566,28 @@ window.SHEET_COLS = [
   "rep": false,
   "type": "select",
   "label": "سنين الخبرة بعد التخرج",
-  "opts": []
+  "opts": [
+   [
+    "0",
+    "أقل من سنة"
+   ],
+   [
+    "1-2",
+    "سنة – سنتين"
+   ],
+   [
+    "3-5",
+    "٣ – ٥ سنين"
+   ],
+   [
+    "6-10",
+    "٦ – ١٠ سنين"
+   ],
+   [
+    "10+",
+    "أكتر من ١٠ سنين"
+   ]
+  ]
  },
  {
   "sec": "status",
@@ -376,7 +632,20 @@ window.SHEET_COLS = [
   "rep": false,
   "type": "radio",
   "label": "مستعد تنتقل للعمل في بلد تاني؟",
-  "opts": []
+  "opts": [
+   [
+    "yes",
+    "أيوه"
+   ],
+   [
+    "maybe",
+    "حسب الفرصة"
+   ],
+   [
+    "no",
+    "لا"
+   ]
+  ]
  },
  {
   "sec": "status",
@@ -641,7 +910,24 @@ window.SHEET_COLS = [
   "rep": false,
   "type": "radio",
   "label": "نقابة الأطباء (مصر)",
-  "opts": []
+  "opts": [
+   [
+    "member",
+    "مسجل"
+   ],
+   [
+    "pending",
+    "التسجيل جاري"
+   ],
+   [
+    "no",
+    "مش مسجل"
+   ],
+   [
+    "na",
+    "مش مصري / مش مطلوب"
+   ]
+  ]
  },
  {
   "sec": "licensing",
@@ -668,7 +954,20 @@ window.SHEET_COLS = [
   "rep": false,
   "type": "radio",
   "label": "ترخيص وزارة الصحة / مزاولة المهنة",
-  "opts": []
+  "opts": [
+   [
+    "active",
+    "ساري"
+   ],
+   [
+    "pending",
+    "قيد الإصدار"
+   ],
+   [
+    "no",
+    "لا"
+   ]
+  ]
  },
  {
   "sec": "licensing",
@@ -1021,7 +1320,20 @@ window.SHEET_COLS = [
   "rep": false,
   "type": "radio",
   "label": "تحب نتواصل إزاي؟",
-  "opts": []
+  "opts": [
+   [
+    "whatsapp",
+    "واتساب"
+   ],
+   [
+    "call",
+    "مكالمة"
+   ],
+   [
+    "email",
+    "إيميل"
+   ]
+  ]
  },
  {
   "sec": "notes",
