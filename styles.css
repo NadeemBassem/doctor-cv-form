@@ -996,3 +996,19 @@ body.has-warn main { padding-bottom: 196px; }
 .bottombar.is-finish .bb-next { display: none; }
 .bottombar.is-finish .bb-in { justify-content: flex-start; }
 .bottombar.is-finish .bb-prev { background: transparent; }
+
+/* ---------- تأكيد الإرسال والفشل ---------- */
+.sent-ref { margin: 6px 0 0; font-size: 13px; color: var(--text-2); }
+.sent-ref b { color: var(--olive); font-size: 15px; letter-spacing: .3px; }
+.sent-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.fail-panel {
+  margin-top: 18px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  border-radius: 16px;
+  padding: 14px 16px;
+}
+.fail-panel[hidden] { display: none !important; }
+.fail-panel strong { display: block; font-size: 14px; margin-bottom: 6px; color: var(--text); }
+.fail-panel p { margin: 0; font-size: 12.5px; color: var(--text-2); line-height: 1.7; }
+.btn-send.busy { opacity: .75; }

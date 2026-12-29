@@ -872,26 +872,169 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
 
-  async function sendData() {
-    const file = new File([JSON.stringify(buildExport(), null, 2)], fileName(), { type: "application/json" });
-    let shared = false;
-    try {
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: "بيانات سيرتي الذاتية", text: "بيانات السيرة الذاتية — جاهزة" });
-        shared = true;
-      }
-    } catch (e) {
-      if (e && e.name === "AbortError") return;
-    }
-    if (!shared) download();
-    $("#sendBox").hidden = true;
-    $("#sentPanel").hidden = false;
-    $("#sentTitle").textContent = shared ? "تمام — البيانات في قائمة المشاركة" : "تمام — ملف البيانات اتحمّل على جهازك";
-    $("#sentBody").textContent = shared
-      ? "اختار واتساب أو إيميل وابعت الملف لم. نديم. أول ما يوصل، الشغل يبدأ."
-      : "ابعته لم. نديم على واتساب أو إيميل. أول ما يوصل، الشغل يبدأ.";
-    $("#sentPanel").scrollIntoView({ behavior: "smooth", block: "center" });
+  /* ---------------- إرسال البيانات للشيت ---------------- */
+  const PENDING_KEY = "cv-intake-pending";
+
+  function optLabel(col, v) {
+    if (!col || !col.opts) return v;
+    const hit = col.opts.find((o) => o[0] === v);
+    return hit ? hit[1] : v;
   }
+
+  function cellValue(col, v) {
+    if (v === true) return "أيوه";
+    if (v === false || v == null) return "";
+    if (Array.isArray(v)) return v.join("، ");
+    const s = String(v).trim();
+    if (!s) return "";
+    return col.rep ? s : optLabel(col, s);
+  }
+
+  function flattenValues() {
+    const cols = window.SHEET_COLS || [];
+    return cols.map((col) => {
+      const sec = state[col.sec] || {};
+      if (col.rep) {
+        const items = Array.isArray(sec[col.id]) ? sec[col.id] : [];
+        return items.map((it) => col.subs.map((sf) => {
+          const val = cellValue({ opts: null }, it[sf.k]);
+          return val ? sf.label + ": " + val : "";
+        }).filter(Boolean).join(" · ")).filter(Boolean).join(" | ");
+      }
+      return cellValue(col, sec[col.id]);
+    });
+  }
+
+  function pendingGet() {
+    try { return JSON.parse(localStorage.getItem(PENDING_KEY) || "null"); } catch (e) { return null; }
+  }
+  function pendingSet(v) {
+    try { if (v) localStorage.setItem(PENDING_KEY, JSON.stringify(v)); else localStorage.removeItem(PENDING_KEY); } catch (e) {}
+  }
+
+  function endpoint() {
+    return (window.CV_ENDPOINT || "").trim();
+  }
+
+  async function postRequest(values, data) {
+    const url = endpoint();
+    if (!url) throw new Error("no-endpoint");
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ form: "doctor-cv", values: values, data: data })
+    });
+    const txt = await res.text();
+    let json = null;
+    try { json = JSON.parse(txt); } catch (e) {}
+    if (!json || !json.ok || !json.ref) throw new Error("bad-response");
+    return json.ref;
+  }
+
+  function setSendState(kind, ref) {
+    $("#sendBox").hidden = kind !== "idle";
+    $("#sentPanel").hidden = kind === "idle";
+    $("#failPanel").hidden = kind !== "fail";
+    if (kind === "sent") {
+      $("#sentTitle").textContent = "وصلتني بياناتك — شكراً يا دكتور";
+      $("#sentRef").textContent = ref || "";
+      $("#sentRefWrap").hidden = !ref;
+    }
+    if (kind === "fail") {
+      $("#failBody").textContent = "البيانات محفوظة عندك على الجهاز ومش هتضيع. جرّب تاني بعد شوية — أو نزّل نسخة PDF وابعتلي هي.";
+    }
+  }
+
+  async function sendData() {
+    const btn = $("#sendBtn");
+    const values = flattenValues();
+    const data = buildExport();
+    btn.disabled = true;
+    btn.classList.add("busy");
+    $("#sendHint").textContent = "بنسجّل بياناتك…";
+    try {
+      const ref = await postRequest(values, data);
+      pendingSet(null);
+      setSendState("sent", ref);
+      try { localStorage.setItem("cv-intake-ref", ref); } catch (e) {}
+      $("#sentPanel").scrollIntoView({ behavior: "smooth", block: "center" });
+    } catch (err) {
+      pendingSet({ at: new Date().toISOString(), values: values, data: data });
+      setSendState("fail");
+      $("#failPanel").scrollIntoView({ behavior: "smooth", block: "center" });
+    } finally {
+      btn.disabled = false;
+      btn.classList.remove("busy");
+      $("#sendHint").textContent = "بمجرد ما تدوس، البيانات بتوصلني على طول.";
+    }
+  }
+
+  function buildDataSheetHtml() {
+    const cols = window.SHEET_COLS || [];
+    const vals = flattenValues();
+    let html = '<div style="font-family:Cairo,Arial,sans-serif;direction:rtl;padding:18px 20px;color:#1b1b16">';
+    html += '<h1 style="font-size:19px;margin:0 0 4px">بيانات السيرة الذاتية</h1>';
+    const nm = (state.personal && (state.personal.full_name_ar || state.personal.full_name_en)) || "";
+    html += '<p style="font-size:12px;margin:0 0 14px;color:#5c5c50">' + (nm ? nm + " — " : "") + new Date().toLocaleDateString("ar-EG") + '</p>';
+    let curSec = null;
+    cols.forEach((col, i) => {
+      const v = vals[i];
+      if (!v) return;
+      if (col.secTitle !== curSec) {
+        curSec = col.secTitle;
+        html += '<h2 style="font-size:13px;margin:14px 0 6px;border-bottom:1px solid #d8d8cc;padding-bottom:4px">' + curSec + '</h2>';
+      }
+      const label = col.rep ? (col.item || col.id) : col.label;
+      html += '<div style="font-size:11.5px;line-height:1.65;margin:0 0 5px"><b>' + label + ':</b> ' + String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;") + '</div>';
+    });
+    html += '<p style="margin-top:16px;font-size:10px;color:#7a7a6e">— م. نديم عبود</p></div>';
+    return html;
+  }
+
+  function downloadPdf() {
+    const html = buildDataSheetHtml();
+    if (!window.html2pdf) {
+      const w = window.open("", "_blank");
+      if (w) { w.document.write(html); w.document.close(); setTimeout(() => w.print(), 400); }
+      return;
+    }
+    const box = document.createElement("div");
+    box.innerHTML = html;
+    box.style.position = "fixed";
+    box.style.left = "-10000px";
+    box.style.top = "0";
+    box.style.width = "760px";
+    box.style.background = "#fff";
+    document.body.appendChild(box);
+    const nm = (state.personal && (state.personal.full_name_en || state.personal.full_name_ar)) || "بياناتي";
+    window.html2pdf().set({
+      margin: [8, 8, 8, 8],
+      filename: "بيانات السيرة — " + nm + ".pdf",
+      image: { type: "jpeg", quality: 0.96 },
+      html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
+      jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+      pagebreak: { mode: ["css", "legacy"] }
+    }).from(box).save().then(() => box.remove()).catch(() => box.remove());
+  }
+
+  async function retryPending(silent) {
+    const p = pendingGet();
+    if (!p) return false;
+    try {
+      const ref = await postRequest(p.values, p.data);
+      pendingSet(null);
+      try { localStorage.setItem("cv-intake-ref", ref); } catch (e) {}
+      setSendState("sent", ref);
+      toast("وصلت البيانات — رقم الطلب " + ref);
+      return true;
+    } catch (e) {
+      if (!silent) toast("لسه مفيش نت — البيانات محفوظة، جرّب تاني");
+      return false;
+    }
+  }
+
+  // لو فيه طلب ماتوصلش قبل كده، جرّب تلقائيًا أول ما الصفحة تفتح
+  setTimeout(() => { if (pendingGet()) retryPending(true); }, 2500);
 
   /* ---------------- print sheet ---------------- */
   const LEVEL_EN = { native: "Native", fluent: "Fluent", advanced: "Advanced", upper: "Upper-Intermediate", intermediate: "Intermediate", basic: "Basic" };
@@ -1059,7 +1202,12 @@
   });
   $("#prevBtn").addEventListener("click", goPrev);
   $("#sendBtn").addEventListener("click", sendData);
-  $("#sentAgain").addEventListener("click", () => { $("#sendBox").hidden = false; $("#sentPanel").hidden = true; });
+  $("#sentAgain").addEventListener("click", () => setSendState("idle"));
+  const retryBtn = $("#retryBtn");
+  if (retryBtn) retryBtn.addEventListener("click", () => retryPending(false));
+  const pdfBtn = $("#pdfBtn"), pdfBtn2 = $("#pdfBtn2");
+  if (pdfBtn) pdfBtn.addEventListener("click", downloadPdf);
+  if (pdfBtn2) pdfBtn2.addEventListener("click", downloadPdf);
 
   $("#exportJson").addEventListener("click", () => { download(); toast("ملف بياناتك اتحمّل — ابعتهولي"); });
   $("#printBtn").addEventListener("click", () => { buildPrint(); setTimeout(() => window.print(), 120); });

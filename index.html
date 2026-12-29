@@ -121,18 +121,31 @@
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 3.5 2.8 10.2l6.4 2.4 2.4 6.4z"/><path d="M21.5 3.5 9.2 12.6"/></svg>
         خلصت — ابعت بياناتي لم. نديم
       </button>
-      <p class="send-hint">هيفتح عندك قائمة المشاركة — اختار واتساب أو إيميل وابعت الملف.</p>
+      <p class="send-hint" id="sendHint">بمجرد ما تدوس، البيانات بتوصلني على طول.</p>
     </div>
 
     <div class="sent-panel" id="sentPanel" hidden>
       <div class="sent-ok">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"/></svg>
         <div>
-          <strong id="sentTitle">تمام — الملف جاهز</strong>
-          <p id="sentBody">لو قائمة المشاركة مفتوحتش، الملف اتحمّل على جهازك: ابعته لم. نديم على واتساب.</p>
+          <strong id="sentTitle">وصلتني بياناتك — شكراً يا دكتور</strong>
+          <p>أول ما أراجعها هبدأ أشتغل على سيرتك على طول، وهبعتلك المسودة الأولى.</p>
+          <p class="sent-ref" id="sentRefWrap" hidden>رقم طلبك: <b id="sentRef"></b></p>
         </div>
       </div>
-      <button class="btn btn-sm btn-ghost" type="button" id="sentAgain">ابعت نسخة تانية</button>
+      <div class="sent-actions">
+        <button class="btn btn-sm btn-ghost" type="button" id="pdfBtn">نزّل نسخة PDF من بياناتك</button>
+        <button class="btn btn-sm btn-ghost" type="button" id="sentAgain">تعديل بياناتي</button>
+      </div>
+    </div>
+
+    <div class="fail-panel" id="failPanel" hidden>
+      <strong>مقدرناش نوصّل البيانات دلوقتي</strong>
+      <p id="failBody">البيانات محفوظة عندك على الجهاز ومش هتضيع.</p>
+      <div class="sent-actions">
+        <button class="btn btn-sm btn-primary" type="button" id="retryBtn">حاول تاني</button>
+        <button class="btn btn-sm btn-ghost" type="button" id="pdfBtn2">نزّل نسخة PDF</button>
+      </div>
     </div>
 
     <div class="handoff">
@@ -195,7 +208,10 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="print-area" id="printArea"></div>
 
-<script src="schema.js"></script>
-<script src="app.js"></script>
+<script src="config.js?v=3"></script>
+<script src="schema.js?v=3"></script>
+<script src="sheetmap.js?v=3"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js" defer></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
